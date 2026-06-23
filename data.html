@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataClean Pro — Enterprise Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script>
+tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{display:['Space Grotesk','sans-serif'],body:['DM Sans','sans-serif']},colors:{brand:{50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a',950:'#172554'}}}}}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;overflow-x:hidden}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(59,130,246,0.25);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:rgba(59,130,246,0.45)}
+.glass{background:rgba(255,255,255,0.65);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.35)}
+.dark .glass{background:rgba(15,23,42,0.65);border:1px solid rgba(255,255,255,0.07)}
+.glass-sidebar{background:rgba(255,255,255,0.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-right:1px solid rgba(219,234,254,0.6)}
+.dark .glass-sidebar{background:rgba(7,11,28,0.94);border-right:1px solid rgba(255,255,255,0.05)}
+.nav-item{transition:all .2s ease;position:relative}
+.nav-item::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%) scaleY(0);width:3px;height:55%;background:linear-gradient(180deg,#3b82f6,#6366f1);border-radius:0 4px 4px 0;transition:transform .25s cubic-bezier(.4,0,.2,1)}
+.nav-item.active::before{transform:translateY(-50%) scaleY(1)}
+.nav-item.active{background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(99,102,241,0.05));color:#2563eb;font-weight:600}
+.dark .nav-item.active{background:linear-gradient(135deg,rgba(59,130,246,0.18),rgba(99,102,241,0.08));color:#60a5fa}
+.nav-group-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;padding:16px 16px 6px}
+.feature-card{transition:all .35s cubic-bezier(.4,0,.2,1)}
+.feature-card:hover{transform:translateY(-6px);box-shadow:0 24px 48px -12px rgba(59,130,246,0.15)}
+.dark .feature-card:hover{box-shadow:0 24px 48px -12px rgba(59,130,246,0.1)}
+.drop-zone{border:2.5px dashed rgba(59,130,246,0.35);transition:all .3s ease;position:relative}
+.drop-zone:hover{border-color:rgba(59,130,246,0.65);background:rgba(59,130,246,0.02)}
+.drop-zone.dragover{border-color:#3b82f6;background:rgba(59,130,246,0.07);transform:scale(1.003);box-shadow:0 0 0 4px rgba(59,130,246,0.1)}
+.drop-zone.has-data{border-style:solid;border-color:rgba(59,130,246,0.15);background:rgba(59,130,246,0.02)}
+.drop-zone.has-data:hover{border-color:rgba(59,130,246,0.3)}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.35;animation:blobFloat 12s ease-in-out infinite}
+@keyframes blobFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-40px) scale(1.08)}66%{transform:translate(-25px,25px) scale(.93)}}
+.page-enter{animation:fadeUp .3s ease-out}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.stat-card{transition:all .3s ease}.stat-card:hover{transform:scale(1.02)}
+.btn-primary{background:linear-gradient(135deg,#2563eb,#4f46e5);transition:all .25s ease;position:relative;overflow:hidden}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 24px -4px rgba(37,99,235,0.4)}
+.btn-primary:active{transform:scale(.97)}
+.btn-primary:disabled{opacity:.5;pointer-events:none}
+.shimmer{position:relative;overflow:hidden}
+.shimmer::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);animation:shimmer 1.8s infinite}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.data-table{width:100%;border-collapse:separate;border-spacing:0}
+.data-table th{padding:9px 12px;text-align:left;font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:#64748b;background:rgba(59,130,246,0.04);border-bottom:2px solid rgba(59,130,246,0.1);position:sticky;top:0;z-index:2;white-space:nowrap}
+.dark .data-table th{color:#94a3b8;background:rgba(59,130,246,0.06);border-bottom-color:rgba(59,130,246,0.12)}
+.data-table td{padding:8px 12px;border-bottom:1px solid rgba(148,163,184,0.1);font-size:.82rem;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dark .data-table td{border-bottom-color:rgba(255,255,255,0.04)}
+.data-table tbody tr{transition:background .15s}
+.data-table tbody tr:hover td{background:rgba(59,130,246,0.03)}
+.dark .data-table tbody tr:hover td{background:rgba(59,130,246,0.06)}
+.data-table tbody tr.selected td{background:rgba(59,130,246,0.1);box-shadow:inset 3px 0 0 #3b82f6}
+.toast-enter{animation:toastIn .4s cubic-bezier(.4,0,.2,1)}
+.toast-exit{animation:toastOut .3s ease-in forwards}
+@keyframes toastIn{from{opacity:0;transform:translateX(80px) scale(.95)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes toastOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(80px)}}
+.kpi-spark{width:80px;height:32px}
+.filter-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:9999px;font-size:.72rem;font-weight:600;background:rgba(59,130,246,0.1);color:#2563eb;border:1px solid rgba(59,130,246,0.2)}
+.dark .filter-tag{background:rgba(59,130,246,0.15);color:#60a5fa;border-color:rgba(59,130,246,0.2)}
+.schedule-card{transition:all .2s}.schedule-card:hover{border-color:rgba(59,130,246,0.3);box-shadow:0 4px 16px -4px rgba(59,130,246,0.1)}
+.query-editor{font-family:'Space Grotesk',monospace;font-size:.85rem;line-height:1.6;resize:vertical;min-height:80px}
+.upload-pulse{animation:uploadPulse 2s ease-in-out infinite}
+@keyframes uploadPulse{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
+.file-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;font-size:.8rem;font-weight:600;background:rgba(16,185,129,0.1);color:#059669;border:1px solid rgba(16,185,129,0.2)}
+.dark .file-badge{background:rgba(16,185,129,0.15);color:#34d399;border-color:rgba(16,185,129,0.2)}
+@media(prefers-reduced-motion:reduce){.blob,.page-enter,.toast-enter,.shimmer::after,.upload-pulse{animation:none!important}.feature-card:hover,.stat-card:hover{transform:none!important}}
+</style>
+</head>
+<body class="font-body bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 min-h-screen transition-colors duration-300">
+
+<header id="mobileHeader" class="lg:hidden fixed top-0 left-0 right-0 z-40 glass-sidebar h-14 flex items-center justify-between px-4">
+  <button onclick="toggleSidebar()" class="p-2 rounded-lg hover:bg-brand-100 dark:hover:bg-brand-900/30 transition" aria-label="Toggle menu"><i data-lucide="menu" class="w-5 h-5"></i></button>
+  <span class="font-display font-bold text-base bg-gradient-to-r from-brand-600 to-indigo-600 bg-clip-text text-transparent">DataClean Pro</span>
+  <button onclick="toggleDarkMode()" class="p-2 rounded-lg hover:bg-brand-100 dark:hover:bg-brand-900/30 transition" aria-label="Toggle dark mode"><i data-lucide="moon" class="w-5 h-5 dark:hidden"></i><i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i></button>
+</header>
+
+<div id="sidebarOverlay" class="hidden lg:hidden fixed inset-0 bg-black/40 z-40 backdrop-blur-sm" onclick="toggleSidebar()"></div>
+
+<aside id="sidebar" class="fixed left-0 top-0 bottom-0 w-[250px] z-50 glass-sidebar flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300">
+  <div class="p-5 pb-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-brand-500/25"><i data-lucide="database" class="w-4.5 h-4.5 text-white"></i></div>
+      <div><h1 class="font-display font-bold text-base leading-tight">DataClean</h1><p class="text-[10px] text-slate-400 font-bold tracking-widest uppercase">Enterprise</p></div>
+    </div>
+  </div>
+  <nav class="flex-1 px-2.5 overflow-y-auto" id="sidebarNav">
+    <div class="nav-group-label">Overview</div>
+    <a href="#" class="nav-item active flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="home"><i data-lucide="home" class="w-[17px] h-[17px]"></i><span class="text-[13px]">Dashboard</span></a>
+    <a href="#" class="nav-item flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="upload"><i data-lucide="upload-cloud" class="w-[17px] h-[17px]"></i><span class="text-[13px]">Data Sources</span></a>
+    <div class="nav-group-label">Prepare</div>
+    <a href="#" class="nav-item flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="cleaning"><i data-lucide="sparkles" class="w-[17px] h-[17px]"></i><span class="text-[13px]">Data Cleaning</span></a>
+    <a href="#" class="nav-item flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="transform"><i data-lucide="workflow" class="w-[17px] h-[17px]"></i><span class="text-[13px]">Data Transform</span></a>
+    <div class="nav-group-label">Analyze</div>
+    <a href="#" class="nav-item flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="visualization"><i data-lucide="bar-chart-3" class="w-[17px] h-[17px]"></i><span class="text-[13px]">Visual Analytics</span></a>
+    <a href="#" class="nav-item flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="pivot"><i data-lucide="table-2" class="w-[17px] h-[17px]"></i><span class="text-[13px]">Pivot Tables</span></a>
+    <a href="#" class="nav-item flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="query"><i data-lucide="terminal" class="w-[17px] h-[17px]"></i><span class="text-[13px]">SQL Query</span></a>
+    <div class="nav-group-label">Deliver</div>
+    <a href="#" class="nav-item flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="reporting"><i data-lucide="file-text" class="w-[17px] h-[17px]"></i><span class="text-[13px]">Reports</span></a>
+    <a href="#" class="nav-item flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="dashboards"><i data-lucide="layout-dashboard" class="w-[17px] h-[17px]"></i><span class="text-[13px]">My Dashboards</span></a>
+    <a href="#" class="nav-item flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="schedules"><i data-lucide="clock" class="w-[17px] h-[17px]"></i><span class="text-[13px]">Schedules</span></a>
+    <div class="nav-group-label">System</div>
+    <a href="#" class="nav-item flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400" data-page="admin"><i data-lucide="settings" class="w-[17px] h-[17px]"></i><span class="text-[13px]">Admin</span></a>
+  </nav>
+  <div class="p-3 border-t border-slate-200/60 dark:border-slate-700/40">
+    <button onclick="toggleDarkMode()" class="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-slate-500 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition text-[13px]">
+      <i data-lucide="moon" class="w-[17px] h-[17px] dark:hidden"></i><i data-lucide="sun" class="w-[17px] h-[17px] hidden dark:block"></i>
+      <span class="dark:hidden">Dark Mode</span><span class="hidden dark:inline">Light Mode</span>
+    </button>
+  </div>
+</aside>
+
+<main id="mainContent" class="lg:ml-[250px] min-h-screen pt-14 lg:pt-0 transition-all duration-300">
+  <div id="pageContent" class="p-4 md:p-6 lg:p-8 max-w-[1440px] mx-auto"></div>
+</main>
+
+<div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-3 pointer-events-none"></div>
+
+<script>
+/* ====================================================================
+   STATE
+   ==================================================================== */
+const S = {
+  page: 'home', dark: localStorage.getItem('dcpro-dark') === 'true',
+  data: null, origData: null, cleanData: null, fileName: '', fileSize: 0, colTypes: {},
+  cleanLog: [], filters: {}, sortCol: null, sortDir: 'asc',
+  search: '', selectedRows: new Set(), page: 0, pageSize: 25,
+  transforms: [],
+  dashboards: [
+    { id: 'd1', name: 'Sales Overview', desc: 'Revenue and performance metrics', charts: ['bar','line','doughnut'], created: '2024-12-01' },
+    { id: 'd2', name: 'HR Analytics', desc: 'Employee demographics and trends', charts: ['bar','pie','line'], created: '2024-12-10' }
+  ],
+  schedules: [
+    { id: 's1', name: 'Weekly Sales Report', freq: 'weekly', day: 'Monday', time: '09:00', format: 'pdf', active: true, lastRun: '2024-12-16 09:00' },
+    { id: 's2', name: 'Monthly Data Clean', freq: 'monthly', day: '1st', time: '06:00', format: 'csv', active: false, lastRun: '2024-12-01 06:00' }
+  ],
+  admin: { files: 0, reports: 0, rows: 0, dupes: 0, missing: 0, activity: [] }
+};
+let charts = [];
+
+/* ====================================================================
+   UTILITIES
+   ==================================================================== */
+const fmt = n => n == null ? '0' : Number(n).toLocaleString();
+const pct = (n, d) => d === 0 ? '0%' : Math.round(n / d * 100) + '%';
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function formatBytes(bytes) {
+  if (bytes === 0) return '0 B';
+  const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+function toast(msg, type = 'success') {
+  const c = document.getElementById('toastContainer');
+  const col = { success:'bg-emerald-500', error:'bg-red-500', info:'bg-brand-500', warning:'bg-amber-500' }[type];
+  const ico = { success:'check-circle', error:'x-circle', info:'info', warning:'alert-triangle' }[type];
+  const el = document.createElement('div');
+  el.className = `toast-enter pointer-events-auto flex items-center gap-3 px-5 py-3 rounded-xl ${col} text-white shadow-xl min-w-[260px]`;
+  el.innerHTML = `<i data-lucide="${ico}" class="w-5 h-5 shrink-0"></i><span class="text-sm font-medium">${msg}</span>`;
+  c.appendChild(el);
+  lucide.createIcons({ nodes: [el] });
+  setTimeout(() => { el.classList.replace('toast-enter','toast-exit'); setTimeout(() => el.remove(), 300); }, 3200);
+}
+
+function killCharts() { charts.forEach(c => { try { c.destroy(); } catch(e){} }); charts = []; }
+function act(a) { S.admin.activity.unshift({ a, t: new Date().toLocaleTimeString() }); if (S.admin.activity.length > 30) S.admin.activity.pop(); }
+
+/* ====================================================================
+   NAVIGATION
+   ==================================================================== */
+function go(p) {
+  S.page = p; killCharts();
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === p));
+  const box = document.getElementById('pageContent');
+  const R = { home:rHome, upload:rUpload, cleaning:rCleaning, transform:rTransform, visualization:rViz, pivot:rPivot, query:rQuery, reporting:rReporting, dashboards:rDashboards, schedules:rSchedules, admin:rAdmin };
+  box.innerHTML = (R[p] || rHome)();
+  box.classList.remove('page-enter'); void box.offsetWidth; box.classList.add('page-enter');
+  lucide.createIcons();
+  // Post-render hooks
+  requestAnimationFrame(() => {
+    if (p === 'upload') setupUploadPage();
+    if (p === 'visualization' && (S.cleanData || S.data)) initViz();
+    if (p === 'admin') initAdminCharts();
+    if (p === 'pivot') initPivot();
+    if (p === 'dashboards') initDashCharts();
+    if (p === 'home' && (S.cleanData || S.data)) initHomeCharts();
+  });
+  if (window.innerWidth < 1024) closeSB();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function toggleSidebar() { const sb=document.getElementById('sidebar'),ov=document.getElementById('sidebarOverlay'); sb.classList.toggle('-translate-x-full'); ov.classList.toggle('hidden'); }
+function closeSB() { document.getElementById('sidebar').classList.add('-translate-x-full'); document.getElementById('sidebarOverlay').classList.add('hidden'); }
+function toggleDarkMode() { S.dark=!S.dark; document.documentElement.classList.toggle('dark',S.dark); localStorage.setItem('dcpro-dark',S.dark); lucide.createIcons(); toast(S.dark?'Dark mode enabled':'Light mode enabled','info'); }
+
+/* ====================================================================
+   SAMPLE DATA
+   ==================================================================== */
+const SAMPLE = [
+  {Name:"Alice Johnson",Age:28,Email:"alice@company.com",Salary:75000,Department:"Engineering","Join Date":"2021-03-15",City:"New York",Status:"Active",Performance:87},
+  {Name:"Bob Smith",Age:35,Email:"bob@company.com",Salary:82000,Department:"Marketing","Join Date":"2019-07-22",City:"Los Angeles",Status:"Active",Performance:72},
+  {Name:"Carol White",Age:null,Email:"",Salary:68000,Department:"engineering","Join Date":"22/08/2020",City:"Chicago",Status:"active",Performance:91},
+  {Name:"Bob Smith",Age:35,Email:"bob@company.com",Salary:82000,Department:"Marketing","Join Date":"2019-07-22",City:"Los Angeles",Status:"Active",Performance:72},
+  {Name:"David Lee",Age:42,Email:"david@company.com",Salary:95000,Department:"Engineering","Join Date":"2018-01-10",City:"",Status:"Active",Performance:95},
+  {Name:"Eva Martinez",Age:31,Email:"eva@company.com",Salary:null,Department:"Sales","Join Date":"2022-05-03",City:"Houston",Status:"Inactive",Performance:64},
+  {Name:"Frank Brown",Age:29,Email:"frank@company.com",Salary:72000,Department:"sales","Join Date":"03/15/2023",City:"Phoenix",Status:"active",Performance:78},
+  {Name:"Grace Kim",Age:38,Email:"grace@company.com",Salary:88000,Department:"HR","Join Date":"2020-11-28",City:"Philadelphia",Status:"Active",Performance:83},
+  {Name:"",Age:45,Email:"henry@company.com",Salary:102000,Department:"Engineering","Join Date":"2017-06-01",City:"San Antonio",Status:"Active",Performance:88},
+  {Name:"Irene Chen",Age:33,Email:"irene@company.com",Salary:79000,Department:"Marketing","Join Date":"2021-09-14",City:"San Diego",Status:"Inactive",Performance:69},
+  {Name:"Jack Wilson",Age:27,Email:"jack@company.com",Salary:65000,Department:"Engineering","Join Date":"2023-02-20",City:"Dallas",Status:"Active",Performance:74},
+  {Name:"Karen Davis",Age:40,Email:"",Salary:91000,Department:"HR","Join Date":"2019-04-08",City:"San Jose",Status:"active",Performance:86},
+  {Name:"Leo Garcia",Age:36,Email:"leo@company.com",Salary:85000,Department:"Sales","Join Date":"2020-08-17",City:"Austin",Status:"Active",Performance:91},
+  {Name:"Mia Thompson",Age:null,Email:"mia@company.com",Salary:73000,Department:"marketing","Join Date":"17/08/2022",City:"Jacksonville",Status:"Active",Performance:77},
+  {Name:"Nathan Moore",Age:50,Email:"nathan@company.com",Salary:110000,Department:"Engineering","Join Date":"2016-03-25",City:"Columbus",Status:"Active",Performance:96},
+  {Name:"Olivia Taylor",Age:26,Email:"olivia@company.com",Salary:60000,Department:"HR","Join Date":"2023-07-01",City:"",Status:"Inactive",Performance:62},
+  {Name:"Peter Anderson",Age:44,Email:"peter@company.com",Salary:98000,Department:"Sales","Join Date":"2018-12-12",City:"Charlotte",Status:"active",Performance:84},
+  {Name:"Quinn Harris",Age:32,Email:"quinn@company.com",Salary:77000,Department:"Engineering","Join Date":"2021-06-30",City:"Seattle",Status:"Active",Performance:80},
+  {Name:"Rachel Clark",Age:39,Email:"",Salary:null,Department:"Marketing","Join Date":"2019-10-05",City:"Denver",Status:"Active",Performance:73},
+  {Name:"Sam Lewis",Age:34,Email:"sam@company.com",Salary:83000,Department:"sales","Join Date":"05/11/2020",City:"Boston",Status:"Active",Performance:89},
+  {Name:"Tina Roberts",Age:29,Email:"tina@company.com",Salary:71000,Department:"Engineering","Join Date":"2022-01-18",City:"Nashville",Status:"Active",Performance:82},
+  {Name:"Uma Patel",Age:41,Email:"uma@company.com",Salary:96000,Department:"HR","Join Date":"2018-05-22",City:"Portland",Status:"Active",Performance:90},
+  {Name:"Victor Huang",Age:37,Email:"victor@company.com",Salary:89000,Department:"Marketing","Join Date":"2020-03-10",City:"Las Vegas",Status:"Inactive",Performance:67},
+  {Name:"Wendy Lopez",Age:30,Email:"wendy@company.com",Salary:74000,Department:"Sales","Join Date":"2022-09-05",City:"Atlanta",Status:"Active",Performance:85},
+  {Name:"Xavier Nguyen",Age:48,Email:"xavier@company.com",Salary:115000,Department:"Engineering","Join Date":"2015-11-15",City:"Miami",Status:"Active",Performance:94}
+];
+
+/* ====================================================================
+   DATA PROCESSING
+   ==================================================================== */
+function detectTypes(d) {
+  if (!d || !d.length) return {};
+  const t = {};
+  Object.keys(d[0]).forEach(c => {
+    const v = d.map(r => r[c]).filter(x => x !== null && x !== undefined && x !== '');
+    const n = v.filter(x => !isNaN(Number(x))).length;
+    t[c] = (n / Math.max(1, v.length) > 0.8 && v.length > 0) ? 'numeric' : (c.toLowerCase().includes('date') ? 'date' : 'categorical');
+  });
+  return t;
+}
+function countMissing(d) { if (!d||!d.length) return {}; const m = {}; Object.keys(d[0]).forEach(c => { m[c] = d.filter(r => r[c]===null||r[c]===undefined||r[c]==='').length; }); return m; }
+function countDupes(d) { if (!d||!d.length) return 0; const s = new Set(); let n = 0; d.forEach(r => { const k = JSON.stringify(Object.values(r)); if (s.has(k)) n++; else s.add(k); }); return n; }
+function qualityScore(d) { if (!d||!d.length) return 0; const cols=Object.keys(d[0]),total=d.length*cols.length,mc=Object.values(countMissing(d)).reduce((a,b)=>a+b,0),dp=countDupes(d); return Math.round(((total-mc)/total)*40+((d.length-dp)/d.length)*30+30); }
+
+function cleanData(d, opts = {}) {
+  const log = []; let res = JSON.parse(JSON.stringify(d)); const cols = Object.keys(res[0]);
+  let mf = 0;
+  if (opts.fill !== 'none') {
+    cols.forEach(c => { const t = S.colTypes[c]; res.forEach(r => {
+      if (r[c]===null||r[c]===undefined||r[c]==='') {
+        if (opts.fill==='drop') { r[c]='__DROP__'; }
+        else if (t==='numeric') { const nums=res.map(x=>Number(x[c])).filter(v=>!isNaN(v)); if(nums.length){const s=nums.reduce((a,b)=>a+b,0)/nums.length;nums.sort((a,b)=>a-b);r[c]=opts.fill==='median'?nums[Math.floor(nums.length/2)]:Math.round(s);}else r[c]=0; }
+        else { const f={};res.map(x=>x[c]).filter(x=>x&&x!=='__DROP__').forEach(x=>{f[x]=(f[x]||0)+1;});const m=Object.entries(f).sort((a,b)=>b[1]-a[1])[0];r[c]=m?m[0]:'Unknown'; }
+        mf++;
+      }
+    }); });
+    if (opts.fill==='drop') res=res.filter(r=>!Object.values(r).includes('__DROP__'));
+    log.push(`Handled ${mf} missing values (${opts.fill})`);
+  }
+  const db=countDupes(res); const seen=new Set();
+  res=res.filter(r=>{const k=JSON.stringify(Object.values(r));if(seen.has(k))return false;seen.add(k);return true;});
+  if(db>0) log.push(`Removed ${db} duplicates`);
+  let ff=0;
+  cols.forEach(c=>{
+    if(S.colTypes[c]==='categorical'){res.forEach(r=>{if(typeof r[c]==='string'){const tc=r[c].trim().split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(' ');if(r[c]!==tc){r[c]=tc;ff++;}}});}
+    if(S.colTypes[c]==='date'||c.toLowerCase().includes('date')){res.forEach(r=>{const v=String(r[c]||'');let m=v.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);if(m){const a=+m[1],b=+m[2],y=m[3];r[c]=a>12?`${y}-${String(b).padStart(2,'0')}-${String(a).padStart(2,'0')}`:`${y}-${String(a).padStart(2,'0')}-${String(b).padStart(2,'0')}`;ff++;}});}
+  });
+  if(ff>0) log.push(`Standardized ${ff} format issues`);
+  return { data: res, log };
+}
+
+/* ====================================================================
+   FILE HANDLING
+   ==================================================================== */
+function handleFile(f) {
+  if (!f) return;
+  const ext = f.name.split('.').pop().toLowerCase();
+  if (!['csv','xlsx','xls'].includes(ext)) { toast('Unsupported file type. Use CSV or Excel.','error'); return; }
+  S.fileName = f.name;
+  S.fileSize = f.size;
+  if (ext === 'csv') {
+    Papa.parse(f, { header:true, skipEmptyLines:true, complete: r => { if(r.data.length) loadData(r.data); else toast('Empty file','error'); }, error: () => toast('Parse error','error') });
+  } else {
+    const rd = new FileReader();
+    rd.onload = e => { try { const wb=XLSX.read(e.target.result,{type:'array'}); loadData(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]])); } catch(err) { toast('Excel parse error','error'); } };
+    rd.readAsArrayBuffer(f);
+  }
+}
+
+function loadData(d) {
+  if (!d || !d.length) { toast('No data found','error'); return; }
+  S.data = d; S.origData = JSON.parse(JSON.stringify(d)); S.cleanData = null; S.cleanLog = [];
+  S.colTypes = detectTypes(d); S.filters = {}; S.search = ''; S.sortCol = null; S.selectedRows.clear(); S.page = 0; S.transforms = [];
+  S.admin.files++; act(`Uploaded: ${S.fileName} (${d.length} rows)`);
+  toast(`Loaded ${d.length} rows x ${Object.keys(d[0]).length} columns`); go('upload');
+}
+
+function loadSample() { S.fileName = 'sample_employees.csv'; S.fileSize = 2048; loadData(JSON.parse(JSON.stringify(SAMPLE))); }
+
+/* ====================================================================
+   FILTERED / SORTED DATA
+   ==================================================================== */
+function getActiveData() { return S.cleanData || S.data; }
+function getFilteredData() {
+  let d = getActiveData(); if (!d) return [];
+  if (S.search) { const q = S.search.toLowerCase(); d = d.filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(q))); }
+  Object.entries(S.filters).forEach(([col, vals]) => { if (vals.length) d = d.filter(r => vals.includes(String(r[col]))); });
+  if (S.sortCol) { const c=S.sortCol,dir=S.sortDir==='asc'?1:-1; d=[...d].sort((a,b)=>{let va=a[c],vb=b[c];if(S.colTypes[c]==='numeric'){va=Number(va)||0;vb=Number(vb)||0;}return va<vb?-dir:va>vb?dir:0;}); }
+  return d;
+}
+function getUniqueVals(col) { const d=getActiveData(); if(!d) return []; return [...new Set(d.map(r=>r[col]||'N/A'))].sort(); }
+
+/* ====================================================================
+   PAGE: HOME / DASHBOARD
+   ==================================================================== */
+function rHome() {
+  const d = getActiveData();
+  const cols = d ? Object.keys(d[0]) : [];
+  const numCols = cols.filter(c => S.colTypes[c]==='numeric');
+  const catCols = cols.filter(c => S.colTypes[c]==='categorical');
+  let kpis = [];
+  if (d && numCols.length) {
+    numCols.slice(0,4).forEach(c => {
+      const vals = d.map(r=>Number(r[c])).filter(v=>!isNaN(v));
+      if (!vals.length) return;
+      const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+      const prevAvg = avg * (0.88 + Math.random()*0.24);
+      const change = ((avg - prevAvg)/prevAvg*100).toFixed(1);
+      kpis.push({ label: c, value: fmt(Math.round(avg)), change: (change>=0?'+':'')+change+'%', up: change>=0, sparkData: vals.slice(-12) });
+    });
+  }
+  return `
+  <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div><h2 class="font-display font-bold text-2xl md:text-3xl mb-1">Dashboard</h2><p class="text-slate-500 dark:text-slate-400 text-sm">Real-time overview of your data and analytics.</p></div>
+    <div class="flex gap-2">
+      <button onclick="loadSample()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800/50 transition inline-flex items-center gap-2"><i data-lucide="play" class="w-4 h-4"></i>Load Sample</button>
+      <button onclick="go('upload')" class="btn-primary px-4 py-2 rounded-xl text-white text-sm font-medium inline-flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i>New Source</button>
+    </div>
+  </div>
+  ${d ? `
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    ${kpis.map((k,i)=>`<div class="stat-card glass rounded-2xl p-5"><div class="flex items-start justify-between mb-3"><p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">${k.label}</p><span class="text-xs font-bold ${k.up?'text-emerald-600 dark:text-emerald-400':'text-red-500'}">${k.change}</span></div><p class="font-display font-bold text-3xl mb-2">${k.value}</p><canvas id="kpiSpark_${i}" class="kpi-spark" height="32"></canvas></div>`).join('')}
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+    <div class="lg:col-span-2 glass rounded-2xl p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-display font-semibold text-sm">Trend Analysis</h3><select id="homeTrendCol" onchange="updateHomeChart()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">${numCols.map((c,i)=>`<option value="${c}" ${i===0?'selected':''}>${c}</option>`).join('')}</select></div><div style="position:relative;height:280px"><canvas id="homeTrendChart"></canvas></div></div>
+    <div class="glass rounded-2xl p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-display font-semibold text-sm">Distribution</h3><select id="homeDistCol" onchange="updateHomeChart()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">${catCols.map((c,i)=>`<option value="${c}" ${i===0?'selected':''}>${c}</option>`).join('')}</select></div><div style="position:relative;height:280px"><canvas id="homeDistChart"></canvas></div></div>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <div class="glass rounded-2xl p-5"><h3 class="font-display font-semibold text-sm mb-4">Data Quality</h3><div class="flex items-center justify-center mb-4"><div class="relative w-32 h-32"><canvas id="qualityGauge"></canvas><div class="absolute inset-0 flex items-center justify-center"><span class="font-display font-bold text-2xl">${qualityScore(d)}%</span></div></div></div><div class="space-y-2 text-sm"><div class="flex justify-between"><span class="text-slate-500">Total Rows</span><span class="font-semibold">${fmt(d.length)}</span></div><div class="flex justify-between"><span class="text-slate-500">Columns</span><span class="font-semibold">${cols.length}</span></div><div class="flex justify-between"><span class="text-slate-500">Missing</span><span class="font-semibold text-amber-600 dark:text-amber-400">${fmt(Object.values(countMissing(d)).reduce((a,b)=>a+b,0))}</span></div><div class="flex justify-between"><span class="text-slate-500">Duplicates</span><span class="font-semibold text-red-500">${countDupes(d)}</span></div></div></div>
+    <div class="lg:col-span-2 glass rounded-2xl p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-display font-semibold text-sm">Data Preview</h3><button onclick="go('upload')" class="text-xs text-brand-600 dark:text-brand-400 font-medium hover:underline">View All</button></div><div class="overflow-x-auto max-h-[280px] overflow-y-auto rounded-xl border border-slate-200/60 dark:border-slate-700/40"><table class="data-table"><thead><tr>${cols.slice(0,8).map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${d.slice(0,10).map(r=>`<tr>${cols.slice(0,8).map(c=>`<td>${r[c]!=null&&r[c]!==''?r[c]:'<span class="text-slate-300 dark:text-slate-600 italic">null</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+  </div>` : `
+  <div class="relative overflow-hidden rounded-3xl glass p-10 md:p-16 mb-8 text-center">
+    <div class="blob w-64 h-64 bg-brand-400/25 -top-20 left-1/4" style="animation-delay:-2s"></div>
+    <div class="blob w-48 h-48 bg-indigo-400/20 bottom-0 right-1/4" style="animation-delay:-5s"></div>
+    <div class="relative z-10 max-w-lg mx-auto">
+      <div class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center shadow-xl shadow-brand-500/25"><i data-lucide="bar-chart-3" class="w-10 h-10 text-white"></i></div>
+      <h2 class="font-display text-3xl md:text-4xl font-bold mb-4">Data Cleaning &<br><span class="bg-gradient-to-r from-brand-600 to-indigo-500 bg-clip-text text-transparent">Reporting Automation</span></h2>
+      <p class="text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">Upload your dataset to unlock automated cleaning, interactive visualizations, pivot tables, SQL queries, scheduled reports, and custom dashboards.</p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <button onclick="go('upload')" class="btn-primary px-7 py-3 rounded-xl text-white font-semibold text-sm inline-flex items-center gap-2">Get Started <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+        <button onclick="loadSample()" class="px-7 py-3 rounded-xl font-semibold text-sm border-2 border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition inline-flex items-center gap-2"><i data-lucide="play" class="w-4 h-4"></i>Try Sample Data</button>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    ${[{i:'sparkles',t:'Auto Cleaning',d:'Missing values, duplicates, format fixes'},{i:'table-2',t:'Pivot Tables',d:'Drag-drop pivot with aggregation'},{i:'terminal',t:'SQL Queries',d:'Query your data with SQL syntax'}].map(f=>`
+    <div class="feature-card glass rounded-2xl p-6"><div class="w-11 h-11 rounded-xl bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center mb-3"><i data-lucide="${f.i}" class="w-5 h-5 text-brand-600 dark:text-brand-400"></i></div><h3 class="font-display font-semibold mb-1">${f.t}</h3><p class="text-sm text-slate-500 dark:text-slate-400">${f.d}</p></div>`).join('')}
+  </div>`}`;
+}
+
+function initHomeCharts() {
+  const d=getActiveData(); if(!d) return;
+  const cols=Object.keys(d[0]),numCols=cols.filter(c=>S.colTypes[c]==='numeric'),catCols=cols.filter(c=>S.colTypes[c]==='categorical');
+  const dk=S.dark,gc=dk?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';
+  Chart.defaults.color=dk?'#94a3b8':'#64748b';Chart.defaults.borderColor=gc;
+  numCols.slice(0,4).forEach((c,i)=>{const vals=d.map(r=>Number(r[c])).filter(v=>!isNaN(v)).slice(-12);const ctx=document.getElementById(`kpiSpark_${i}`);if(!ctx)return;charts.push(new Chart(ctx,{type:'line',data:{labels:vals.map((_,j)=>j),datasets:[{data:vals,borderColor:'#3b82f6',borderWidth:1.5,pointRadius:0,tension:.4,fill:{target:'origin',above:'rgba(59,130,246,0.08)'}}]},options:{responsive:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}},animation:{duration:800}}}))});
+  const trendCol=document.getElementById('homeTrendCol')?.value||numCols[0];const trendVals=d.map(r=>Number(r[trendCol])).filter(v=>!isNaN(v));const tc=document.getElementById('homeTrendChart');if(tc&&trendVals.length)charts.push(new Chart(tc,{type:'line',data:{labels:trendVals.map((_,i)=>i+1),datasets:[{label:trendCol,data:trendVals,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.06)',fill:true,tension:.35,pointRadius:1.5,pointHoverRadius:5,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{grid:{color:gc},ticks:{font:{size:10}}}}}}));
+  const distCol=document.getElementById('homeDistCol')?.value||catCols[0];const counts={};d.forEach(r=>{const v=r[distCol]||'N/A';counts[v]=(counts[v]||0)+1;});const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);const pal=['#3b82f6','#6366f1','#8b5cf6','#a855f7','#ec4899','#f43f5e','#f97316','#22c55e','#14b8a6','#06b6d4'];const dc=document.getElementById('homeDistChart');if(dc)charts.push(new Chart(dc,{type:'doughnut',data:{labels:sorted.map(s=>s[0]),datasets:[{data:sorted.map(s=>s[1]),backgroundColor:pal.slice(0,sorted.length),borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:8,font:{size:10}}}}}}));
+  const qCtx=document.getElementById('qualityGauge');if(qCtx){const qs=qualityScore(d);charts.push(new Chart(qCtx,{type:'doughnut',data:{datasets:[{data:[qs,100-qs],backgroundColor:[qs>=80?'#22c55e':qs>=50?'#f59e0b':'#ef4444','rgba(148,163,184,0.12)'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'78%',rotation:-90,circumference:180,plugins:{legend:{display:false},tooltip:{enabled:false}}}}));}
+}
+function updateHomeChart(){killCharts();initHomeCharts();}
+
+/* ====================================================================
+   PAGE: UPLOAD — ALWAYS SHOWS DROP ZONE
+   ==================================================================== */
+function rUpload() {
+  const d = getActiveData();
+  const hasData = d && d.length > 0;
+  const cols = hasData ? Object.keys(d[0]) : [];
+  const catCols = cols.filter(c => S.colTypes[c]==='categorical');
+  const filtered = hasData ? getFilteredData() : [];
+  const totalPages = hasData ? Math.ceil(filtered.length / S.pageSize) : 0;
+  const pageData = hasData ? filtered.slice(S.page * S.pageSize, (S.page + 1) * S.pageSize) : [];
+  const activeFilters = Object.entries(S.filters).filter(([,v]) => v.length);
+
+  return `
+  <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+    <div><h2 class="font-display font-bold text-2xl mb-1">Data Sources</h2><p class="text-slate-500 dark:text-slate-400 text-sm">Upload CSV or Excel files to get started.</p></div>
+  </div>
+
+  <!-- UPLOAD ZONE — ALWAYS VISIBLE -->
+  <div id="dropZone" class="drop-zone ${hasData ? 'has-data' : ''} rounded-2xl ${hasData ? 'p-6' : 'p-10 md:p-14'} text-center cursor-pointer mb-6"
+       onclick="document.getElementById('mainFileInput').click()">
+    <input type="file" id="mainFileInput" accept=".csv,.xlsx,.xls" class="hidden" onchange="handleFile(this.files[0]);this.value=''">
+
+    ${hasData ? `
+      <!-- Compact mode when data exists -->
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+          </div>
+          <div class="text-left">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="file-badge"><i data-lucide="check" class="w-3.5 h-3.5"></i>${S.fileName}</span>
+              <span class="text-xs text-slate-400">${formatBytes(S.fileSize)}</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">${fmt(d.length)} rows &times; ${cols.length} columns</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="px-3 py-1.5 rounded-lg bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-xs font-semibold">${fmt(d.length)} Rows</span>
+          <span class="px-3 py-1.5 rounded-lg bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 text-xs font-semibold">${cols.length} Cols</span>
+          ${d === S.cleanData ? '<span class="px-3 py-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">Cleaned</span>' : ''}
+          <button onclick="event.stopPropagation();document.getElementById('mainFileInput').click()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800/50 transition inline-flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i>Replace
+          </button>
+          <button onclick="event.stopPropagation();loadSample()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800/50 transition inline-flex items-center gap-1.5">
+            <i data-lucide="database" class="w-3 h-3"></i>Sample
+          </button>
+        </div>
+      </div>
+    ` : `
+      <!-- Full upload mode when no data -->
+      <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center upload-pulse">
+        <i data-lucide="upload-cloud" class="w-8 h-8 text-brand-600 dark:text-brand-400"></i>
+      </div>
+      <p class="font-display font-semibold text-xl mb-2">Drop your file here</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Supports CSV, XLSX, XLS formats up to 50MB</p>
+      <div class="flex justify-center gap-3 mb-6">
+        <span class="btn-primary px-6 py-2.5 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2 pointer-events-none">
+          <i data-lucide="folder-open" class="w-4 h-4"></i> Browse Files
+        </span>
+      </div>
+      <div class="flex items-center gap-4 justify-center mb-5">
+        <div class="h-px flex-1 max-w-[100px] bg-slate-200 dark:bg-slate-700"></div>
+        <span class="text-xs text-slate-400 font-medium">OR</span>
+        <div class="h-px flex-1 max-w-[100px] bg-slate-200 dark:bg-slate-700"></div>
+      </div>
+      <button onclick="event.stopPropagation();loadSample()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition">
+        <i data-lucide="database" class="w-4 h-4"></i> Load Sample Dataset
+      </button>
+      <div class="flex justify-center gap-6 mt-6 text-xs text-slate-400">
+        <span class="flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5"></i>CSV</span>
+        <span class="flex items-center gap-1.5"><i data-lucide="table" class="w-3.5 h-3.5"></i>XLSX</span>
+        <span class="flex items-center gap-1.5"><i data-lucide="table" class="w-3.5 h-3.5"></i>XLS</span>
+      </div>
+    `}
+  </div>
+
+  ${hasData ? `
+  <!-- Search + Filter Bar -->
+  <div class="glass rounded-2xl p-4 mb-4">
+    <div class="flex flex-wrap gap-3 items-center">
+      <div class="relative flex-1 min-w-[200px]">
+        <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <input type="text" id="searchInput" placeholder="Search across all columns..." value="${S.search}" oninput="S.search=this.value;S.page=0;go('upload')" class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        ${catCols.map(c => `
+        <select onchange="applyFilter('${c}',this.value)" class="text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+          <option value="">${c}</option>
+          ${getUniqueVals(c).map(v => `<option value="${v}" ${S.filters[c]?.includes(v)?'selected':''}>${v}</option>`).join('')}
+        </select>`).join('')}
+      </div>
+      ${activeFilters.length ? `<button onclick="S.filters={};S.page=0;go('upload')" class="text-xs text-red-500 font-medium hover:underline flex items-center gap-1"><i data-lucide="x" class="w-3 h-3"></i>Clear</button>` : ''}
+    </div>
+    ${activeFilters.length ? `<div class="flex flex-wrap gap-2 mt-3">${activeFilters.map(([col,vals])=>vals.map(v=>`<span class="filter-tag">${col}: ${v} <button onclick="removeFilter('${col}','${v}')">&times;</button></span>`).join('')).join('')}</div>` : ''}
+  </div>
+
+  <!-- Bulk Actions -->
+  ${S.selectedRows.size ? `<div class="glass rounded-xl px-4 py-3 mb-4 flex items-center gap-3"><span class="text-sm font-semibold">${S.selectedRows.size} selected</span><button onclick="deleteSelected()" class="px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-200 transition">Delete</button><button onclick="S.selectedRows.clear();go('upload')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">Deselect</button></div>` : ''}
+
+  <!-- Data Table -->
+  <div class="glass rounded-2xl overflow-hidden mb-4">
+    <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+      <table class="data-table">
+        <thead><tr>
+          <th class="w-10"><input type="checkbox" onchange="toggleAllRows(this.checked)" ${S.selectedRows.size===filtered.length&&filtered.length?'checked':''}></th>
+          <th class="w-10">#</th>
+          ${cols.map(c => {const arrow=S.sortCol===c?(S.sortDir==='asc'?' \u2191':' \u2193'):'';return`<th class="cursor-pointer hover:text-brand-600 dark:hover:text-brand-400 select-none" onclick="toggleSort('${c}')">${c}${arrow}</th>`;}).join('')}
+        </tr></thead>
+        <tbody>${pageData.map((r, idx) => {
+          const globalIdx = S.page*S.pageSize+idx; const origIdx = d.indexOf(r); const sel = S.selectedRows.has(origIdx);
+          return `<tr class="${sel?'selected':''}"><td><input type="checkbox" ${sel?'checked':''} onchange="toggleRow(${origIdx},this.checked)"></td><td class="text-slate-400 text-xs">${globalIdx+1}</td>${cols.map(c=>{const v=r[c];const empty=v===null||v===undefined||v==='';return`<td class="${empty?'text-slate-300 dark:text-slate-600 italic':''}">${empty?'null':v}</td>`;}).join('')}</tr>`;
+        }).join('')}
+        ${!pageData.length ? `<tr><td colspan="${cols.length+2}" class="text-center py-12 text-slate-400">No matching records</td></tr>` : ''}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-slate-500">Showing ${filtered.length?S.page*S.pageSize+1:0}\u2013${Math.min((S.page+1)*S.pageSize,filtered.length)} of ${fmt(filtered.length)}</p>
+    <div class="flex gap-1">
+      <button onclick="S.page=Math.max(0,S.page-1);go('upload')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50 transition ${S.page===0?'opacity-40 pointer-events-none':''}">Prev</button>
+      ${Array.from({length:Math.min(5,totalPages)},(_,i)=>{let p;if(totalPages<=5)p=i;else if(S.page<3)p=i;else if(S.page>totalPages-4)p=totalPages-5+i;else p=S.page-2+i;return`<button onclick="S.page=${p};go('upload')" class="px-3 py-1.5 rounded-lg text-sm font-medium transition ${p===S.page?'bg-brand-600 text-white':'border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'}">${p+1}</button>`;}).join('')}
+      <button onclick="S.page=Math.min(totalPages-1,S.page+1);go('upload')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50 transition ${S.page>=totalPages-1?'opacity-40 pointer-events-none':''}">Next</button>
+    </div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="flex flex-wrap gap-3 mt-5 pt-5 border-t border-slate-200/60 dark:border-slate-700/40">
+    <button onclick="go('cleaning')" class="btn-primary px-5 py-2.5 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4"></i>Clean Data</button>
+    <button onclick="go('visualization')" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/50 transition inline-flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4"></i>Visualize</button>
+    <button onclick="go('pivot')" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/50 transition inline-flex items-center gap-2"><i data-lucide="table-2" class="w-4 h-4"></i>Pivot Table</button>
+    <button onclick="go('query')" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/50 transition inline-flex items-center gap-2"><i data-lucide="terminal" class="w-4 h-4"></i>SQL Query</button>
+    ${d===S.cleanData?`<button onclick="S.cleanData=null;S.filters={};S.search='';go('upload')" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800/50 transition ml-auto">Show Original</button>`:''}
+  </div>
+  ` : `
+  <!-- Tips when no data -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    ${[
+      {i:'upload-cloud',t:'Drag & Drop',d:'Simply drag your CSV or Excel file onto the upload area above'},
+      {i:'mouse-pointer-click',t:'Click to Browse',d:'Click the upload area to open your file picker dialog'},
+      {i:'database',t:'Try Sample Data',d:'Click "Load Sample Dataset" to explore with pre-built employee data'}
+    ].map(tip=>`
+    <div class="glass rounded-2xl p-5 text-center">
+      <div class="w-10 h-10 mx-auto mb-3 rounded-xl bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center"><i data-lucide="${tip.i}" class="w-5 h-5 text-brand-600 dark:text-brand-400"></i></div>
+      <h4 class="font-display font-semibold text-sm mb-1">${tip.t}</h4>
+      <p class="text-xs text-slate-500 dark:text-slate-400">${tip.d}</p>
+    </div>`).join('')}
+  </div>`}`;
+}
+
+/* Upload page setup — drag/drop, must run after DOM is ready */
+function setupUploadPage() {
+  const zone = document.getElementById('dropZone');
+  if (!zone) return;
+  ['dragenter','dragover'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); zone.classList.add('dragover'); }));
+  ['dragleave','drop'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); zone.classList.remove('dragover'); }));
+  zone.addEventListener('drop', ev => {
+    const file = ev.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+}
+
+/* ====================================================================
+   FILTER / SORT / SELECT HELPERS
+   ==================================================================== */
+function applyFilter(col, val) { if(!val){delete S.filters[col];}else{S.filters[col]=[val];} S.page=0;go('upload'); }
+function removeFilter(col, val) { if(S.filters[col]){S.filters[col]=S.filters[col].filter(v=>v!==val);if(!S.filters[col].length)delete S.filters[col];} S.page=0;go('upload'); }
+function toggleSort(col) { if(S.sortCol===col)S.sortDir=S.sortDir==='asc'?'desc':'asc';else{S.sortCol=col;S.sortDir='asc';} go('upload'); }
+function toggleAllRows(checked) { const fd=getFilteredData();if(checked)fd.forEach(r=>S.selectedRows.add(S.data.indexOf(r)));else S.selectedRows.clear();go('upload'); }
+function toggleRow(idx, checked) { if(checked)S.selectedRows.add(idx);else S.selectedRows.delete(idx);go('upload'); }
+function deleteSelected() { const d=getActiveData();const kept=d.filter(r=>!S.selectedRows.has(S.data.indexOf(r)));if(d===S.cleanData)S.cleanData=kept;else S.data=kept;const n=S.selectedRows.size;S.selectedRows.clear();act(`Deleted ${n} rows`);toast(`Deleted ${n} rows`);go('upload'); }
+
+/* ====================================================================
+   PAGE: DATA CLEANING
+   ==================================================================== */
+function rCleaning() {
+  if(!S.data) return emptyState('sparkles','No Dataset','Upload data first.','upload');
+  const d=S.data,cols=Object.keys(d[0]),missing=countMissing(d),tm=Object.values(missing).reduce((a,b)=>a+b,0),dp=countDupes(d),q=qualityScore(d);
+  return `<div class="mb-5"><h2 class="font-display font-bold text-2xl mb-1">Data Cleaning</h2><p class="text-slate-500 text-sm">Detect and fix data quality issues automatically.</p></div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+    ${[{l:'Missing',v:tm,c:tm?'text-amber-600 dark:text-amber-400':'text-emerald-600',i:'alert-circle',bg:'bg-amber-100 dark:bg-amber-900/30',ic:'text-amber-600 dark:text-amber-400'},{l:'Duplicates',v:dp,c:dp?'text-red-500':'text-emerald-600',i:'copy',bg:'bg-red-100 dark:bg-red-900/30',ic:'text-red-500'},{l:'Format Issues',v:0,c:'text-emerald-600',i:'type',bg:'bg-violet-100 dark:bg-violet-900/30',ic:'text-violet-600 dark:text-violet-400'},{l:'Quality',v:q+'%',c:'',i:'gauge',bg:'bg-brand-100 dark:bg-brand-900/30',ic:'text-brand-600 dark:text-brand-400'}].map(s=>`<div class="stat-card glass rounded-2xl p-4"><div class="flex items-center gap-2 mb-2"><div class="w-7 h-7 rounded-lg ${s.bg} flex items-center justify-center"><i data-lucide="${s.i}" class="w-3.5 h-3.5 ${s.ic}"></i></div><span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">${s.l}</span></div><p class="font-display font-bold text-2xl ${s.c}">${s.v}</p></div>`).join('')}
+  </div>
+  <div class="glass rounded-2xl p-5 mb-5"><h3 class="font-display font-semibold text-sm mb-3">Missing Values by Column</h3><div class="space-y-2.5">${cols.map(c=>{const m=missing[c]||0;const p=Math.round(m/d.length*100);return`<div class="flex items-center gap-3"><span class="text-xs font-medium w-24 truncate" title="${c}">${c}</span><div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div class="h-full rounded-full transition-all duration-500 ${p>20?'bg-red-400':p>0?'bg-amber-400':'bg-emerald-400'}" style="width:${p}%"></div></div><span class="text-xs font-semibold w-14 text-right ${m?'text-amber-600 dark:text-amber-400':'text-emerald-600'}">${m} (${p}%)</span></div>`;}).join('')}</div></div>
+  <div class="glass rounded-2xl p-5 mb-5"><h3 class="font-display font-semibold text-sm mb-3">Options</h3><div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+    <div><label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 block">Missing Strategy</label><select id="fillStrat" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30"><option value="mode">Mode</option><option value="mean">Mean</option><option value="median">Median</option><option value="drop">Drop rows</option></select></div>
+    <div><label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 block">Duplicates</label><label class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer text-sm"><input type="checkbox" id="rmDupes" checked class="w-4 h-4 rounded text-brand-600">Remove</label></div>
+    <div><label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 block">Formats</label><label class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer text-sm"><input type="checkbox" id="fixFmt" checked class="w-4 h-4 rounded text-brand-600">Standardize</label></div>
+  </div><div id="cleanProg" class="hidden mb-4"><div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div id="cleanBar" class="h-full rounded-full bg-gradient-to-r from-brand-500 to-indigo-500 shimmer transition-all duration-300" style="width:0%"></div></div><p class="text-xs text-slate-500 mt-1.5" id="cleanSt">...</p></div>
+  <button onclick="runClean()" class="btn-primary px-5 py-2.5 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2" id="cleanBtn"><i data-lucide="play" class="w-4 h-4"></i>Run Cleaning</button></div>
+  ${S.cleanLog.length?`<div class="glass rounded-2xl p-5 mb-5"><h3 class="font-display font-semibold text-sm mb-3">Log</h3><div class="space-y-2">${S.cleanLog.map(l=>`<div class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/15 border border-emerald-200/50 dark:border-emerald-800/30 text-sm"><i data-lucide="check-circle" class="w-4 h-4 text-emerald-500 shrink-0"></i>${l}</div>`).join('')}</div></div>`:''}
+  ${S.cleanData?`<div class="glass rounded-2xl p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-display font-semibold text-sm">Cleaned Data (${fmt(S.cleanData.length)} rows)</h3></div><div class="flex flex-wrap gap-3"><button onclick="go('visualization')" class="btn-primary px-5 py-2 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4"></i>Visualize</button><button onclick="go('reporting')" class="px-5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/50 transition inline-flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4"></i>Report</button></div></div>`:''}`;
+}
+
+function runClean() {
+  const btn=document.getElementById('cleanBtn'),prog=document.getElementById('cleanProg'),bar=document.getElementById('cleanBar'),st=document.getElementById('cleanSt');
+  btn.disabled=true;btn.style.opacity='.5';prog.classList.remove('hidden');
+  const steps=[{p:15,t:'Scanning missing...'},{p:40,t:'Detecting duplicates...'},{p:60,t:'Analyzing formats...'},{p:80,t:'Applying transforms...'},{p:100,t:'Done!'}];
+  let i=0;const iv=setInterval(()=>{if(i>=steps.length){clearInterval(iv);finishClean();return;}bar.style.width=steps[i].p+'%';st.textContent=steps[i].t;i++;},350);
+}
+function finishClean() {
+  const r=cleanData(S.data,{fill:document.getElementById('fillStrat').value,removeDupes:document.getElementById('rmDupes').checked,fixFormats:document.getElementById('fixFmt').checked});
+  S.cleanData=r.data;S.cleanLog=r.log;
+  const mb=Object.values(countMissing(S.data)).reduce((a,b)=>a+b,0),ma=Object.values(countMissing(S.cleanData)).reduce((a,b)=>a+b,0);
+  S.admin.rows+=S.cleanData.length;S.admin.dupes+=countDupes(S.data)-countDupes(S.cleanData);S.admin.missing+=(mb-ma);
+  act(`Cleaned: ${r.log.length} ops`);toast('Cleaning complete!');go('cleaning');
+}
+
+/* ====================================================================
+   PAGE: DATA TRANSFORM
+   ==================================================================== */
+function rTransform() {
+  if(!getActiveData()) return emptyState('workflow','No Data','Upload data first.','upload');
+  const cols=Object.keys(getActiveData());
+  return `<div class="mb-5"><h2 class="font-display font-bold text-2xl mb-1">Data Transform</h2><p class="text-slate-500 text-sm">Create computed columns and apply transformations.</p></div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div class="glass rounded-2xl p-5"><h3 class="font-display font-semibold text-sm mb-3">Computed Column</h3><div class="space-y-3">
+      <div><label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Name</label><input type="text" id="newColName" placeholder="e.g. Annual Salary" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30"></div>
+      <div><label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Expression</label><textarea id="newColExpr" class="query-editor w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30" placeholder="Salary * 12&#10;Age > 30 ? 'Senior' : 'Junior'"></textarea></div>
+      <div class="flex flex-wrap gap-2">${cols.filter(c=>S.colTypes[c]==='numeric').map(c=>`<button onclick="document.getElementById('newColExpr').value+=' '+this.textContent" class="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-300 text-xs font-mono hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">${c}</button>`).join('')}</div>
+      <button onclick="addComputedCol()" class="btn-primary px-5 py-2 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i>Add Column</button>
+    </div></div>
+    <div class="glass rounded-2xl p-5"><h3 class="font-display font-semibold text-sm mb-3">Quick Transforms</h3><div class="space-y-2">
+      ${[{n:'Normalize (0-1)',f:'normalize'},{n:'Log Transform',f:'log'},{n:'Square Root',f:'sqrt'},{n:'Round to Integer',f:'round'},{n:'Trim Strings',f:'trim'},{n:'Uppercase All',f:'upper'}].map(t=>`<button onclick="applyTransform('${t.f}')" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:border-brand-300 dark:hover:border-brand-700 transition text-sm text-left"><i data-lucide="wand-2" class="w-4 h-4 text-brand-500"></i>${t.n}</button>`).join('')}
+    </div></div>
+  </div>
+  ${S.transforms.length?`<div class="glass rounded-2xl p-5 mt-5"><h3 class="font-display font-semibold text-sm mb-3">Applied</h3><div class="space-y-2">${S.transforms.map(t=>`<div class="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-brand-50 dark:bg-brand-900/15 border border-brand-200/50 dark:border-brand-800/30 text-sm"><i data-lucide="check" class="w-4 h-4 text-brand-500 shrink-0"></i>${t}</div>`).join('')}</div></div>`:''}`;
+}
+function addComputedCol() {
+  const name=document.getElementById('newColName').value.trim(),expr=document.getElementById('newColExpr').value.trim();
+  if(!name||!expr){toast('Name and expression required','warning');return;}const d=getActiveData();if(!d)return;
+  try{d.forEach(r=>{let e=expr;Object.keys(r).forEach(c=>{e=e.replace(new RegExp('\\b'+c+'\\b','g'),typeof r[c]==='number'?r[c]:`"${r[c]||''}"`);});r[name]=Function('"use strict";return ('+e+')')();});
+  S.colTypes[name]=typeof d[0][name]==='number'?'numeric':'categorical';S.transforms.push(`Added "${name}" = ${expr}`);act(`Computed: ${name}`);toast(`Column "${name}" added`);go('transform');
+  }catch(err){toast('Expression error: '+err.message,'error');}
+}
+function applyTransform(type) {
+  const d=getActiveData();if(!d)return;const cols=Object.keys(d[0]);let count=0;
+  if(['normalize','log','sqrt','round'].includes(type)){cols.filter(c=>S.colTypes[c]==='numeric').forEach(c=>{const vals=d.map(r=>Number(r[c])).filter(v=>!isNaN(v));const min=Math.min(...vals),max=Math.max(...vals),range=max-min||1;
+  d.forEach(r=>{let v=Number(r[c]);if(isNaN(v))return;if(type==='normalize')r[c]=+(v-min)/range;else if(type==='log')r[c]=v>0?+Math.log(v):0;else if(type==='sqrt')r[c]=v>=0?+Math.sqrt(v):0;else if(type==='round')r[c]=Math.round(v);count++;});});
+  S.transforms.push(`Applied ${type} to numeric`);}else{cols.filter(c=>S.colTypes[c]==='categorical').forEach(c=>{d.forEach(r=>{if(typeof r[c]==='string'){if(type==='trim')r[c]=r[c].trim();else if(type==='upper')r[c]=r[c].toUpperCase();count++;}});});S.transforms.push(`Applied ${type} to text`);}
+  act(`Transform: ${type} (${count} cells)`);toast(`${type} applied to ${count} cells`);go('transform');
+}
+
+/* ====================================================================
+   PAGE: VISUALIZATION
+   ==================================================================== */
+function rViz() {
+  const d=getActiveData();if(!d) return emptyState('bar-chart-3','No Data','Upload data first.','upload');
+  const cols=Object.keys(d[0]),nc=cols.filter(c=>S.colTypes[c]==='numeric'),cc=cols.filter(c=>S.colTypes[c]==='categorical');
+  return `<div class="flex flex-wrap items-center justify-between gap-4 mb-5"><div><h2 class="font-display font-bold text-2xl mb-1">Visual Analytics</h2><p class="text-slate-500 text-sm">Interactive charts with filters.</p></div>
+  <select id="vizType" onchange="updateVizType()" class="text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"><option value="all">All Charts</option><option value="bar">Bar</option><option value="pie">Pie</option><option value="line">Line</option><option value="hist">Histogram</option></select></div>
+  <div id="vizGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    ${cc.slice(0,4).map((c,i)=>`<div class="glass rounded-2xl p-5 viz-card" data-type="bar"><h4 class="font-display font-semibold text-sm mb-3">${c} — Bar</h4><div style="position:relative;height:250px"><canvas id="vbar_${i}"></canvas></div></div>`).join('')}
+    ${cc.slice(0,3).map((c,i)=>`<div class="glass rounded-2xl p-5 viz-card" data-type="pie"><h4 class="font-display font-semibold text-sm mb-3">${c} — Pie</h4><div style="position:relative;height:250px"><canvas id="vpie_${i}"></canvas></div></div>`).join('')}
+    ${nc.slice(0,3).map((c,i)=>`<div class="glass rounded-2xl p-5 viz-card" data-type="line"><h4 class="font-display font-semibold text-sm mb-3">${c} — Trend</h4><div style="position:relative;height:250px"><canvas id="vline_${i}"></canvas></div></div>`).join('')}
+    ${nc.slice(0,3).map((c,i)=>`<div class="glass rounded-2xl p-5 viz-card" data-type="hist"><h4 class="font-display font-semibold text-sm mb-3">${c} — Histogram</h4><div style="position:relative;height:250px"><canvas id="vhist_${i}"></canvas></div></div>`).join('')}
+    ${nc.length>=2?`<div class="glass rounded-2xl p-5 lg:col-span-2 viz-card" data-type="heatmap"><h4 class="font-display font-semibold text-sm mb-3">Correlation Heatmap</h4><div class="overflow-x-auto"><canvas id="hmCanvas"></canvas></div></div>`:''}
+  </div>`;
+}
+function initViz() {
+  const d=getActiveData();if(!d)return;const cols=Object.keys(d[0]),nc=cols.filter(c=>S.colTypes[c]==='numeric'),cc=cols.filter(c=>S.colTypes[c]==='categorical');
+  const dk=S.dark,gc=dk?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';Chart.defaults.color=dk?'#94a3b8':'#64748b';Chart.defaults.borderColor=gc;
+  const pal=['#3b82f6','#6366f1','#8b5cf6','#a855f7','#ec4899','#f43f5e','#f97316','#22c55e','#14b8a6','#06b6d4'];const nl={plugins:{legend:{display:false}}};
+  cc.slice(0,4).forEach((c,i)=>{const ct={};d.forEach(r=>{const v=r[c]||'N/A';ct[v]=(ct[v]||0)+1;});const s=Object.entries(ct).sort((a,b)=>b[1]-a[1]);const ctx=document.getElementById(`vbar_${i}`);if(!ctx)return;charts.push(new Chart(ctx,{type:'bar',data:{labels:s.map(x=>x[0]),datasets:[{data:s.map(x=>x[1]),backgroundColor:pal.slice(0,s.length),borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,...nl,scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{beginAtZero:true,grid:{color:gc},ticks:{font:{size:10}}}}}}));});
+  cc.slice(0,3).forEach((c,i)=>{const ct={};d.forEach(r=>{const v=r[c]||'N/A';ct[v]=(ct[v]||0)+1;});const e=Object.entries(ct);const ctx=document.getElementById(`vpie_${i}`);if(!ctx)return;charts.push(new Chart(ctx,{type:'doughnut',data:{labels:e.map(x=>x[0]),datasets:[{data:e.map(x=>x[1]),backgroundColor:pal.slice(0,e.length),borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'right',labels:{boxWidth:10,padding:8,font:{size:10}}}}}}));});
+  nc.slice(0,3).forEach((c,i)=>{const vals=d.map(r=>Number(r[c])).filter(v=>!isNaN(v));const ctx=document.getElementById(`vline_${i}`);if(!ctx)return;charts.push(new Chart(ctx,{type:'line',data:{labels:vals.map((_,j)=>j+1),datasets:[{data:vals,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.06)',fill:true,tension:.4,pointRadius:1.5,pointHoverRadius:5,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,...nl,scales:{x:{display:false},y:{grid:{color:gc},ticks:{font:{size:10}}}}}}));});
+  nc.slice(0,3).forEach((c,i)=>{const vals=d.map(r=>Number(r[c])).filter(v=>!isNaN(v));const min=Math.min(...vals),max=Math.max(...vals),bn=Math.min(15,Math.max(5,Math.ceil(Math.sqrt(vals.length)))),bw=(max-min)/bn||1;const bins=Array(bn).fill(0),labels=[];for(let b=0;b<bn;b++){labels.push((min+b*bw).toFixed(0));vals.forEach(v=>{if(v>=min+b*bw&&(b===bn-1?v<=max:v<min+(b+1)*bw))bins[b]++;});}const ctx=document.getElementById(`vhist_${i}`);if(!ctx)return;charts.push(new Chart(ctx,{type:'bar',data:{labels,datasets:[{data:bins,backgroundColor:'rgba(99,102,241,0.6)',borderColor:'rgba(99,102,241,0.9)',borderWidth:1,borderRadius:4,barPercentage:.95,categoryPercentage:.95}]},options:{responsive:true,maintainAspectRatio:false,...nl,scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},y:{beginAtZero:true,grid:{color:gc},ticks:{font:{size:10}}}}}}));});
+  if(nc.length>=2) drawHeatmap(d,nc);
+}
+function drawHeatmap(d,nc) {
+  const cv=document.getElementById('hmCanvas');if(!cv)return;const ctx=cv.getContext('2d'),n=nc.length,cw=70,ch=50,ox=90,oy=30;
+  cv.width=ox+n*cw+20;cv.height=oy+n*ch+20;ctx.clearRect(0,0,cv.width,cv.height);
+  const mx=[];for(let i=0;i<n;i++){mx[i]=[];const vi=d.map(r=>Number(r[nc[i]])).filter(v=>!isNaN(v)),mi=vi.reduce((a,b)=>a+b,0)/Math.max(1,vi.length);
+  for(let j=0;j<n;j++){const vj=d.map(r=>Number(r[nc[j]])).filter(v=>!isNaN(v)),mj=vj.reduce((a,b)=>a+b,0)/Math.max(1,vj.length);let nm=0,di=0,dj=0;const len=Math.min(vi.length,vj.length);for(let k=0;k<len;k++){const a=vi[k]-mi,b=vj[k]-mj;nm+=a*b;di+=a*a;dj+=b*b;}mx[i][j]=nm/Math.sqrt(Math.max(1e-10,di)*Math.max(1e-10,dj));}}
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=clamp(mx[i][j],-1,1),x=ox+j*cw,y=oy+i*ch;ctx.fillStyle=v>=0?`rgb(${Math.round(59+196*v)},${Math.round(130-80*v)},${Math.round(246-180*v)})`:`rgb(${Math.round(59-30*(-v))},${Math.round(130-30*(-v))},246)`;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+2,y+2,cw-4,ch-4,6);else ctx.rect(x+2,y+2,cw-4,ch-4);ctx.fill();ctx.fillStyle=Math.abs(v)>.5?'#fff':S.dark?'#e2e8f0':'#334155';ctx.font='11px DM Sans';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(v.toFixed(2),x+cw/2,y+ch/2);}
+  ctx.fillStyle=S.dark?'#94a3b8':'#475569';ctx.font='11px DM Sans';ctx.textAlign='right';ctx.textBaseline='middle';for(let i=0;i<n;i++)ctx.fillText(nc[i].length>10?nc[i].slice(0,9)+'…':nc[i],ox-8,oy+i*ch+ch/2);ctx.textAlign='center';ctx.textBaseline='bottom';for(let j=0;j<n;j++){ctx.save();ctx.translate(ox+j*cw+cw/2,oy-6);ctx.rotate(-.4);ctx.fillText(nc[j].length>10?nc[j].slice(0,9)+'…':nc[j],0,0);ctx.restore();}
+}
+function updateVizType(){const v=document.getElementById('vizType').value;document.querySelectorAll('.viz-card').forEach(c=>{c.style.display=v==='all'||c.dataset.type===v?'':'none';});}
+
+/* ====================================================================
+   PAGE: PIVOT TABLE
+   ==================================================================== */
+function rPivot() {
+  if(!getActiveData()) return emptyState('table-2','No Data','Upload data first.','upload');
+  const cols=Object.keys(getActiveData()),cc=cols.filter(c=>S.colTypes[c]==='categorical'),nc=cols.filter(c=>S.colTypes[c]==='numeric');
+  return `<div class="mb-5"><h2 class="font-display font-bold text-2xl mb-1">Pivot Tables</h2><p class="text-slate-500 text-sm">Summarize data with pivot analysis.</p></div>
+  <div class="glass rounded-2xl p-5 mb-5"><h3 class="font-display font-semibold text-sm mb-3">Configure</h3><div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div><label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Row</label><select id="pivotRow" onchange="updatePivot()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">${cc.map((c,i)=>`<option value="${c}" ${i===0?'selected':''}>${c}</option>`).join('')}</select></div>
+    <div><label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Column</label><select id="pivotCol" onchange="updatePivot()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"><option value="">None</option>${cc.map(c=>`<option value="${c}">${c}</option>`).join('')}</select></div>
+    <div><label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Value</label><select id="pivotVal" onchange="updatePivot()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">${nc.map((c,i)=>`<option value="${c}" ${i===0?'selected':''}>${c}</option>`).join('')}</select></div>
+    <div><label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Aggregation</label><select id="pivotAgg" onchange="updatePivot()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"><option value="sum">Sum</option><option value="avg">Average</option><option value="count">Count</option><option value="min">Min</option><option value="max">Max</option></select></div>
+  </div></div>
+  <div class="glass rounded-2xl p-5 overflow-x-auto" id="pivotResult"><p class="text-center text-slate-400 py-8 text-sm">Configuring pivot...</p></div>`;
+}
+function updatePivot() {
+  const d=getActiveData();if(!d)return;const rowCol=document.getElementById('pivotRow').value,colCol=document.getElementById('pivotCol').value,valCol=document.getElementById('pivotVal').value,agg=document.getElementById('pivotAgg').value,box=document.getElementById('pivotResult');
+  const rowVals=[...new Set(d.map(r=>r[rowCol]||'N/A'))].sort(),colVals=colCol?[...new Set(d.map(r=>r[colCol]||'N/A'))].sort():['Total'],pivot={};
+  d.forEach(r=>{const rv=r[rowCol]||'N/A',cv=colCol?(r[colCol]||'N/A'):'Total';if(!pivot[rv])pivot[rv]={};if(!pivot[rv][cv])pivot[rv][cv]=[];const v=Number(r[valCol]);if(!isNaN(v))pivot[rv][cv].push(v);});
+  const af=arr=>{if(!arr.length)return 0;if(agg==='sum')return arr.reduce((a,b)=>a+b,0);if(agg==='avg')return arr.reduce((a,b)=>a+b,0)/arr.length;if(agg==='count')return arr.length;if(agg==='min')return Math.min(...arr);if(agg==='max')return Math.max(...arr);};
+  let html=`<table class="data-table"><thead><tr><th>${rowCol} \\ ${colCol||'Value'}</th>${colVals.map(c=>`<th class="text-right">${c}</th>`).join('')}<th class="text-right font-bold">Total</th></tr></thead><tbody>`;
+  const colTotals={};let grand=0;
+  rowVals.forEach(rv=>{html+=`<tr><td class="font-medium">${rv}</td>`;let rt=0;colVals.forEach(cv=>{const v=af(pivot[rv]?.[cv]||[]);rt+=v;colTotals[cv]=(colTotals[cv]||0)+v;html+=`<td class="text-right">${typeof v==='number'?v%1?v.toFixed(1):fmt(v):v}</td>`;});grand+=rt;html+=`<td class="text-right font-bold">${typeof rt==='number'?rt%1?rt.toFixed(1):fmt(rt):rt}</td></tr>`;});
+  html+=`<tr class="font-bold"><td>Total</td>${colVals.map(cv=>`<td class="text-right">${typeof colTotals[cv]==='number'?colTotals[cv]%1?colTotals[cv].toFixed(1):fmt(colTotals[cv]):colTotals[cv]}</td>`).join('')}<td class="text-right">${typeof grand==='number'?grand%1?grand.toFixed(1):fmt(grand):grand}</td></tr></tbody></table>`;
+  box.innerHTML=html;
+}
+function initPivot(){setTimeout(updatePivot,50);}
+
+/* ====================================================================
+   PAGE: SQL QUERY
+   ==================================================================== */
+function rQuery() {
+  if(!getActiveData()) return emptyState('terminal','No Data','Upload data first.','upload');
+  const cols=Object.keys(getActiveData());
+  return `<div class="mb-5"><h2 class="font-display font-bold text-2xl mb-1">SQL Query</h2><p class="text-slate-500 text-sm">Query your dataset with SQL syntax.</p></div>
+  <div class="glass rounded-2xl p-5 mb-5">
+    <div class="flex items-center gap-2 mb-3"><div class="w-3 h-3 rounded-full bg-red-400"></div><div class="w-3 h-3 rounded-full bg-amber-400"></div><div class="w-3 h-3 rounded-full bg-emerald-400"></div><span class="text-xs text-slate-400 ml-2 font-mono">SQL Console</span></div>
+    <textarea id="sqlInput" class="query-editor w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 text-green-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 font-mono" placeholder="SELECT * FROM data WHERE Salary > 80000">SELECT * FROM data WHERE Salary > 80000</textarea>
+    <div class="flex items-center justify-between mt-3">
+      <div class="flex flex-wrap gap-2"><span class="text-[10px] font-bold text-slate-400 uppercase">Columns:</span>${cols.map(c=>`<button onclick="document.getElementById('sqlInput').value+=' '+this.textContent" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px] font-mono hover:bg-slate-700 transition">${c}</button>`).join('')}</div>
+      <button onclick="runSQL()" class="btn-primary px-5 py-2 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2"><i data-lucide="play" class="w-4 h-4"></i>Run</button>
+    </div>
+  </div>
+  <div id="sqlResult" class="glass rounded-2xl p-5"><p class="text-center text-slate-400 py-8 text-sm">Run a query to see results.</p></div>`;
+}
+function runSQL() {
+  const d=getActiveData();if(!d)return;const sql=document.getElementById('sqlInput').value.trim(),box=document.getElementById('sqlResult');
+  try{let result=[...d],cols=Object.keys(d[0]);
+  const sm=sql.match(/SELECT\s+(.+?)\s+FROM\s+data/i);if(!sm)throw new Error('Syntax: SELECT cols FROM data');const sc=sm[1].trim(),sa=sc==='*';let am={};if(!sa)sc.split(',').map(p=>p.trim()).forEach(p=>{const m=p.match(/(.+?)\s+AS\s+(\w+)/i);if(m)am[m[1].trim()]=m[2].trim();});
+  const wm=sql.match(/WHERE\s+(.+?)(?:\s+GROUP\s+BY|\s+ORDER\s+BY|\s+LIMIT|$)/i);if(wm)result=result.filter(r=>evalCond(r,wm[1].trim(),cols));
+  const gm=sql.match(/GROUP\s+BY\s+(.+?)(?:\s+ORDER\s+BY|\s+LIMIT|$)/i);if(gm){const gc=gm[1].split(',').map(c=>c.trim()),groups={};result.forEach(r=>{const k=gc.map(c=>r[c]||'N/A').join('|||');if(!groups[k])groups[k]={rows:[],key:{}};groups[k].rows.push(r);gc.forEach(c=>{groups[k].key[c]=r[c];});});
+  result=Object.values(groups).map(g=>{const row={...g.key};if(!sa){sc.split(',').map(p=>p.trim()).forEach(p=>{const m=p.match(/(AVG|SUM|COUNT|MIN|MAX)\s*\(\s*(\w+)\s*\)/i);if(m){const fn=m[1].toUpperCase(),col=m[2],vals=g.rows.map(r=>Number(r[col])).filter(v=>!isNaN(v));let v=0;if(fn==='SUM')v=vals.reduce((a,b)=>a+b,0);else if(fn==='AVG')v=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;else if(fn==='COUNT')v=g.rows.length;else if(fn==='MIN')v=vals.length?Math.min(...vals):0;else if(fn==='MAX')v=vals.length?Math.max(...vals):0;row[am[p]||`${fn.toLowerCase()}_${col}`]=Math.round(v*100)/100;}else{row[p]=g.key[p];}});}return row;});cols=Object.keys(result[0]||{});}
+  const om=sql.match(/ORDER\s+BY\s+(\w+)(?:\s+(ASC|DESC))?/i);if(om){const oc=om[1],dir=(om[2]||'ASC').toUpperCase()==='ASC'?1:-1;result.sort((a,b)=>{let va=a[oc],vb=b[oc];if(S.colTypes[oc]==='numeric'){va=Number(va)||0;vb=Number(vb)||0;}return va<vb?-dir:va>vb?dir:0;});}
+  const lm=sql.match(/LIMIT\s+(\d+)/i);if(lm)result=result.slice(0,parseInt(lm[1]));
+  const dc=sa?Object.keys(result[0]||{}):cols;let html=`<p class="text-xs text-slate-500 mb-3">${result.length} rows</p><div class="overflow-x-auto max-h-[400px] overflow-y-auto rounded-xl border border-slate-200/60 dark:border-slate-700/40"><table class="data-table"><thead><tr>${dc.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${result.slice(0,100).map(r=>`<tr>${dc.map(c=>`<td>${r[c]!=null?r[c]:'null'}</td>`).join('')}</tr>`).join('')}${result.length>100?`<tr><td colspan="${dc.length}" class="text-center text-slate-400 py-3">Showing 100 of ${result.length}</td></tr>`:''}</tbody></table></div>`;box.innerHTML=html;toast(`Query: ${result.length} rows`);
+  }catch(err){box.innerHTML=`<div class="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-900/15 border border-red-200/50 dark:border-red-800/30 text-red-600 dark:text-red-400 text-sm"><i data-lucide="x-circle" class="w-4 h-4 shrink-0"></i>${err.message}</div>`;lucide.createIcons({nodes:[box]});}
+}
+function evalCond(r,cond,cols){const ops=['>=','<=','!=','<>','>','<','='];const orP=cond.split(/\s+OR\s+/i);if(orP.length>1)return orP.some(p=>evalCond(r,p.trim(),cols));const andP=cond.split(/\s+AND\s+/i);if(andP.length>1)return andP.every(p=>evalCond(r,p.trim(),cols));for(const op of ops){const idx=cond.indexOf(op);if(idx===-1)continue;const left=cond.slice(0,idx).trim(),right=cond.slice(idx+op.length).trim();let lv=r[left],rv=right.replace(/^['"]|['"]$/g,'');if(S.colTypes[left]==='numeric'||!isNaN(Number(lv))){lv=Number(lv)||0;rv=Number(rv)||0;}switch(op){case'>=':return lv>=rv;case'<=':return lv<=rv;case'!=':case'<>':return lv!=rv;case'>':return lv>rv;case'<':return lv<rv;case'=':return String(lv)===String(rv);}}return false;}
+
+/* ====================================================================
+   PAGE: REPORTING
+   ==================================================================== */
+function rReporting() {
+  const d=getActiveData();if(!d) return emptyState('file-text','No Data','Upload data first.','upload');
+  const cols=Object.keys(d[0]),nc=cols.filter(c=>S.colTypes[c]==='numeric'),cc=cols.filter(c=>S.colTypes[c]==='categorical');
+  const tm=Object.values(countMissing(d)).reduce((a,b)=>a+b,0),dp=countDupes(d);
+  let ns='';nc.forEach(c=>{const v=d.map(r=>Number(r[c])).filter(x=>!isNaN(x));if(!v.length)return;v.sort((a,b)=>a-b);const m=v.reduce((a,b)=>a+b,0)/v.length,md=v.length%2===0?(v[v.length/2-1]+v[v.length/2])/2:v[Math.floor(v.length/2)],s=Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/v.length);ns+=`<tr><td class="font-medium">${c}</td><td>${v.length}</td><td>${m.toFixed(1)}</td><td>${md.toFixed(1)}</td><td>${s.toFixed(1)}</td><td>${v[0]}</td><td>${v[v.length-1]}</td></tr>`;});
+  let cs='';cc.forEach(c=>{const ct={};d.forEach(r=>{const v=r[c]||'N/A';ct[v]=(ct[v]||0)+1;});const top=Object.entries(ct).sort((a,b)=>b[1]-a[1]).slice(0,5);cs+=`<tr><td class="font-medium">${c}</td><td>${Object.keys(ct).length}</td><td>${top.map(t=>`${t[0]} (${t[1]})`).join(', ')}</td></tr>`;});
+  return `<div class="mb-5"><h2 class="font-display font-bold text-2xl mb-1">Reports</h2><p class="text-slate-500 text-sm">Generate and export data reports.</p></div>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">${[{l:'Records',v:fmt(d.length),c:'text-brand-600'},{l:'Missing',v:fmt(tm),c:'text-amber-600'},{l:'Duplicates',v:dp,c:'text-red-500'},{l:'Quality',v:qualityScore(d)+'%',c:'text-emerald-600'}].map(s=>`<div class="stat-card glass rounded-2xl p-4 text-center"><p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">${s.l}</p><p class="font-display font-bold text-2xl ${s.c}">${s.v}</p></div>`).join('')}</div>
+  ${nc.length?`<div class="glass rounded-2xl p-5 mb-5"><h3 class="font-display font-semibold text-sm mb-3">Numeric Statistics</h3><div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Column</th><th>Count</th><th>Mean</th><th>Median</th><th>Std Dev</th><th>Min</th><th>Max</th></tr></thead><tbody>${ns}</tbody></table></div></div>`:''}
+  ${cc.length?`<div class="glass rounded-2xl p-5 mb-5"><h3 class="font-display font-semibold text-sm mb-3">Categorical Summary</h3><div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Column</th><th>Unique</th><th>Top Values</th></tr></thead><tbody>${cs}</tbody></table></div></div>`:''}
+  ${S.cleanLog.length?`<div class="glass rounded-2xl p-5 mb-5"><h3 class="font-display font-semibold text-sm mb-3">Cleaning Log</h3><div class="space-y-2">${S.cleanLog.map(l=>`<div class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-brand-50 dark:bg-brand-900/15 border border-brand-200/50 dark:border-brand-800/30 text-sm"><i data-lucide="check" class="w-4 h-4 text-brand-500 shrink-0"></i>${l}</div>`).join('')}</div></div>`:''}
+  <div class="glass rounded-2xl p-5"><h3 class="font-display font-semibold text-sm mb-3">Export</h3><div class="flex flex-wrap gap-3">
+    <button onclick="exportPDF()" class="btn-primary px-5 py-2.5 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2"><i data-lucide="file-down" class="w-4 h-4"></i>PDF</button>
+    <button onclick="exportExcel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition inline-flex items-center gap-2"><i data-lucide="table" class="w-4 h-4"></i>Excel</button>
+    <button onclick="downloadCSV()" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/50 transition inline-flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i>CSV</button>
+  </div></div>`;
+}
+function exportPDF(){const d=getActiveData();if(!d)return;const{jsPDF}=window.jspdf;const doc=new jsPDF();const cols=Object.keys(d[0]),nc=cols.filter(c=>S.colTypes[c]==='numeric');doc.setFontSize(18);doc.setFont('helvetica','bold');doc.text('DataClean Pro Report',14,20);doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(100);doc.text(`Generated: ${new Date().toLocaleString()} | File: ${S.fileName} | Records: ${d.length}`,14,28);doc.setTextColor(30);doc.setFontSize(12);doc.setFont('helvetica','bold');doc.text('Summary',14,40);doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(`Records: ${d.length} | Missing: ${Object.values(countMissing(d)).reduce((a,b)=>a+b,0)} | Duplicates: ${countDupes(d)} | Quality: ${qualityScore(d)}%`,14,47);if(nc.length){doc.setFontSize(12);doc.text('Numeric Statistics',14,58);doc.setFontSize(8);const rows=nc.map(c=>{const v=d.map(r=>Number(r[c])).filter(x=>!isNaN(x));if(!v.length)return[c,'N/A','N/A','N/A','N/A','N/A'];v.sort((a,b)=>a-b);const m=v.reduce((a,b)=>a+b,0)/v.length;return[c,v.length,m.toFixed(1),(v.length%2?v[Math.floor(v.length/2)]:(v[v.length/2-1]+v[v.length/2])/2).toFixed(1),Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/v.length).toFixed(1),v[0],v[v.length-1]];});doc.autoTable({startY:62,head:[['Column','Count','Mean','Median','Std Dev','Min','Max']],body:rows,theme:'striped',headStyles:{fillColor:[37,99,235]},styles:{fontSize:7}});}doc.save('dataclean-report.pdf');S.admin.reports++;act('Exported PDF');toast('PDF downloaded');}
+function exportExcel(){const d=getActiveData();if(!d)return;const cols=Object.keys(d[0]),nc=cols.filter(c=>S.colTypes[c]==='numeric');const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d),'Data');if(nc.length){const st=nc.map(c=>{const v=d.map(r=>Number(r[c])).filter(x=>!isNaN(x));if(!v.length)return{Column:c,Count:'N/A',Mean:'N/A',Median:'N/A'};v.sort((a,b)=>a-b);const m=v.reduce((a,b)=>a+b,0)/v.length;return{Column:c,Count:v.length,Mean:+m.toFixed(2),Median:+(v.length%2?v[Math.floor(v.length/2)]:(v[v.length/2-1]+v[v.length/2])/2).toFixed(2)};});XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(st),'Statistics');}XLSX.writeFile(wb,'dataclean-report.xlsx');S.admin.reports++;act('Exported Excel');toast('Excel downloaded');}
+function downloadCSV(){const d=getActiveData();if(!d)return;const csv=Papa.unparse(d);const b=new Blob([csv],{type:'text/csv'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='cleaned-data.csv';a.click();URL.revokeObjectURL(u);act('Downloaded CSV');toast('CSV downloaded');}
+
+/* ====================================================================
+   PAGE: MY DASHBOARDS
+   ==================================================================== */
+function rDashboards() {
+  return `<div class="flex flex-wrap items-center justify-between gap-4 mb-5"><div><h2 class="font-display font-bold text-2xl mb-1">My Dashboards</h2><p class="text-slate-500 text-sm">Create and manage custom dashboards.</p></div>
+  <button onclick="createDashboard()" class="btn-primary px-4 py-2 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i>New Dashboard</button></div>
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">${S.dashboards.map(db=>`<div class="glass rounded-2xl p-5 feature-card"><div class="flex items-start justify-between mb-3"><div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center"><i data-lucide="layout-dashboard" class="w-5 h-5 text-white"></i></div><button onclick="deleteDashboard('${db.id}')" class="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-slate-400 hover:text-red-500 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div><h3 class="font-display font-semibold mb-1">${db.name}</h3><p class="text-xs text-slate-500 mb-3">${db.desc}</p><div class="flex flex-wrap gap-1 mb-3">${db.charts.map(t=>`<span class="px-2 py-0.5 rounded bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-[10px] font-semibold">${t}</span>`).join('')}</div><p class="text-[10px] text-slate-400">Created ${db.created}</p></div>`).join('')}</div>
+  ${S.dashboards.length?`<div class="glass rounded-2xl p-5"><h3 class="font-display font-semibold text-sm mb-4">Preview</h3><div class="grid grid-cols-1 lg:grid-cols-2 gap-5"><div style="position:relative;height:260px"><canvas id="dashBar"></canvas></div><div style="position:relative;height:260px"><canvas id="dashPie"></canvas></div></div></div>`:''}`;
+}
+function createDashboard(){const d=getActiveData();const name=d?Object.keys(d[0]).filter(c=>S.colTypes[c]==='categorical')[0]||'Dashboard':'Dashboard';S.dashboards.push({id:'d'+Date.now(),name:name+' Dashboard',desc:'Custom analytics view',charts:['bar','pie','line'],created:new Date().toISOString().split('T')[0]});act('Created dashboard');toast('Dashboard created');go('dashboards');}
+function deleteDashboard(id){S.dashboards=S.dashboards.filter(d=>d.id!==id);toast('Dashboard deleted','info');go('dashboards');}
+function initDashCharts(){const d=getActiveData();if(!d)return;const cols=Object.keys(d[0]),cc=cols.filter(c=>S.colTypes[c]==='categorical');const dk=S.dark,gc=dk?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';Chart.defaults.color=dk?'#94a3b8':'#64748b';Chart.defaults.borderColor=gc;const pal=['#3b82f6','#6366f1','#8b5cf6','#a855f7','#ec4899','#f43f5e','#f97316','#22c55e'];
+if(cc.length){const c=cc[0],ct={};d.forEach(r=>{const v=r[c]||'N/A';ct[v]=(ct[v]||0)+1;});const s=Object.entries(ct).sort((a,b)=>b[1]-a[1]);const ctx=document.getElementById('dashBar');if(ctx)charts.push(new Chart(ctx,{type:'bar',data:{labels:s.map(x=>x[0]),datasets:[{data:s.map(x=>x[1]),backgroundColor:pal.slice(0,s.length),borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{beginAtZero:true,grid:{color:gc}}}}}));
+const ctx2=document.getElementById('dashPie');if(ctx2)charts.push(new Chart(ctx2,{type:'doughnut',data:{labels:s.map(x=>x[0]),datasets:[{data:s.map(x=>x[1]),backgroundColor:pal.slice(0,s.length),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'right',labels:{boxWidth:10,padding:8,font:{size:10}}}}}}));}}
+
+/* ====================================================================
+   PAGE: SCHEDULES
+   ==================================================================== */
+function rSchedules() {
+  return `<div class="flex flex-wrap items-center justify-between gap-4 mb-5"><div><h2 class="font-display font-bold text-2xl mb-1">Scheduled Reports</h2><p class="text-slate-500 text-sm">Automate report generation.</p></div>
+  <button onclick="addSchedule()" class="btn-primary px-4 py-2 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i>New Schedule</button></div>
+  <div class="space-y-4">${S.schedules.map(s=>`<div class="schedule-card glass rounded-2xl p-5 border border-transparent"><div class="flex flex-wrap items-start justify-between gap-4"><div class="flex items-start gap-4"><div class="w-10 h-10 rounded-xl ${s.active?'bg-emerald-100 dark:bg-emerald-900/30':'bg-slate-100 dark:bg-slate-800'} flex items-center justify-center mt-0.5"><i data-lucide="${s.active?'check-circle':'pause-circle'}" class="w-5 h-5 ${s.active?'text-emerald-600 dark:text-emerald-400':'text-slate-400'}"></i></div><div><h3 class="font-display font-semibold">${s.name}</h3><p class="text-sm text-slate-500 mt-0.5">Every <strong>${s.freq}</strong>${s.day?' on '+s.day:''} at ${s.time} — ${s.format.toUpperCase()}</p>${s.lastRun?`<p class="text-xs text-slate-400 mt-1">Last run: ${s.lastRun}</p>`:''}</div></div><div class="flex items-center gap-2"><button onclick="toggleSchedule('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${s.active?'bg-red-100 dark:bg-red-900/30 text-red-600 hover:bg-red-200':'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 hover:bg-emerald-200'}">${s.active?'Pause':'Activate'}</button><button onclick="removeSchedule('${s.id}')" class="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-slate-400 hover:text-red-500 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div></div>`).join('')}
+  ${!S.schedules.length?'<div class="glass rounded-2xl p-12 text-center text-slate-400"><i data-lucide="clock" class="w-10 h-10 mx-auto mb-3 opacity-40"></i><p class="text-sm">No schedules yet.</p></div>':''}</div>`;
+}
+function addSchedule(){S.schedules.push({id:'s'+Date.now(),name:'New Report Schedule',freq:'daily',day:'',time:'08:00',format:'pdf',active:true,lastRun:null});act('Created schedule');toast('Schedule created');go('schedules');}
+function toggleSchedule(id){const s=S.schedules.find(x=>x.id===id);if(s){s.active=!s.active;toast(s.active?'Activated':'Paused','info');go('schedules');}}
+function removeSchedule(id){S.schedules=S.schedules.filter(x=>x.id!==id);toast('Removed','info');go('schedules');}
+
+/* ====================================================================
+   PAGE: ADMIN
+   ==================================================================== */
+function rAdmin() {
+  const a=S.admin;
+  return `<div class="mb-5"><h2 class="font-display font-bold text-2xl mb-1">Admin</h2><p class="text-slate-500 text-sm">System overview.</p></div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">${[{l:'Files',v:a.files,i:'files',bg:'bg-brand-100 dark:bg-brand-900/30',ic:'text-brand-600 dark:text-brand-400'},{l:'Reports',v:a.reports,i:'file-text',bg:'bg-emerald-100 dark:bg-emerald-900/30',ic:'text-emerald-600 dark:text-emerald-400'},{l:'Rows',v:fmt(a.rows),i:'database',bg:'bg-violet-100 dark:bg-violet-900/30',ic:'text-violet-600 dark:text-violet-400'},{l:'Fixed',v:fmt(a.dupes+a.missing),i:'check-circle',bg:'bg-amber-100 dark:bg-amber-900/30',ic:'text-amber-600 dark:text-amber-400'}].map(s=>`<div class="stat-card glass rounded-2xl p-4"><div class="flex items-center gap-2 mb-2"><div class="w-7 h-7 rounded-lg ${s.bg} flex items-center justify-center"><i data-lucide="${s.i}" class="w-3.5 h-3.5 ${s.ic}"></i></div><span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">${s.l}</span></div><p class="font-display font-bold text-2xl">${s.v}</p></div>`).join('')}</div>
+  <div class="glass rounded-2xl p-5 mb-6"><h3 class="font-display font-semibold text-sm mb-4">Activity</h3><div style="position:relative;height:250px"><canvas id="adminChart"></canvas></div></div>
+  <div class="glass rounded-2xl p-5"><h3 class="font-display font-semibold text-sm mb-4">Activity Log</h3>${a.activity.length?`<div class="space-y-2 max-h-[300px] overflow-y-auto">${a.activity.map(x=>`<div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-sm"><div class="flex items-center gap-2.5"><div class="w-1.5 h-1.5 rounded-full bg-brand-500"></div>${x.a}</div><span class="text-xs text-slate-400 shrink-0">${x.t}</span></div>`).join('')}</div>`:`<p class="text-center text-slate-400 py-8 text-sm">No activity yet.</p>`}</div>`;
+}
+function initAdminCharts(){const ctx=document.getElementById('adminChart');if(!ctx)return;const dk=S.dark,gc=dk?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';Chart.defaults.color=dk?'#94a3b8':'#64748b';Chart.defaults.borderColor=gc;const labels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];const ud=labels.map(()=>Math.floor(Math.random()*4)+1);ud[6]=S.admin.files;const rd=labels.map(()=>Math.floor(Math.random()*3)+1);rd[6]=S.admin.reports;charts.push(new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Files',data:ud,backgroundColor:'rgba(59,130,246,0.7)',borderRadius:6,barPercentage:.6},{label:'Reports',data:rd,backgroundColor:'rgba(16,185,129,0.7)',borderRadius:6,barPercentage:.6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,padding:14,font:{size:11}}}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:gc},ticks:{stepSize:1}}}}}));}
+
+/* ====================================================================
+   SHARED
+   ==================================================================== */
+function emptyState(icon, title, desc, target) {
+  return `<div class="flex flex-col items-center justify-center py-24 text-center"><div class="w-20 h-20 rounded-2xl bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center mb-6"><i data-lucide="${icon}" class="w-10 h-10 text-brand-500"></i></div><h3 class="font-display font-semibold text-xl mb-2">${title}</h3><p class="text-slate-500 mb-6">${desc}</p><div class="flex gap-3"><button onclick="go('${target}')" class="btn-primary px-5 py-2.5 rounded-xl text-white text-sm font-semibold">Go to Upload</button><button onclick="loadSample()" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">Try Sample</button></div></div>`;
+}
+
+/* ====================================================================
+   INIT
+   ==================================================================== */
+function init() {
+  document.documentElement.classList.toggle('dark', S.dark);
+  document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', e => { e.preventDefault(); go(n.dataset.page); }));
+  go('home');
+}
+
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r) { r=Math.min(r,w/2,h/2); this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r); this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath(); };
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
